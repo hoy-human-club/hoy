@@ -124,6 +124,8 @@ export async function createHandler(config, deps) {
     ...(config.metaPixelId ? { metaPixelId: config.metaPixelId } : {}),
     // Present only when ONLINE_PAYMENTS_ENABLED=true; absent = dormant (today's site, byte for byte).
     ...(config.onlinePayments ? { onlinePayments: true } : {}),
+    // Present only when PUBLIC_BOOKING_CLOSED_FROM is a real date or "off"; absent = the browser's built-in pause.
+    ...(config.bookingPause ? { publicBookingClosedFrom: config.bookingPause } : {}),
   });
 
   return async function handle(req, res) {

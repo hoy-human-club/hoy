@@ -229,6 +229,20 @@ await test('online payments switch: /app-config.json carries onlinePayments only
   assert.equal((await served({ ONLINE_PAYMENTS_ENABLED: 'true' })).onlinePayments, true);
 });
 
+await test('booking pause: /app-config.json carries publicBookingClosedFrom only for a real date or "off"; unset or junk leaves the key out (the browser keeps its built-in pause)', async () => {
+  const env = { COMPANY_OS_URL: 'http://127.0.0.1:1', COMPANY_OS_TENANT: 'hoy-dev', CLERK_SECRET_KEY: 'sk_test_example', CLERK_PUBLISHABLE_KEY: 'pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk', HOY_ENV: 'local', DIST_DIR: dist };
+  const served = async (extra) => {
+    const s = createHoyServer(await createHandler(loadConfig({ ...env, ...extra }), { verifySession: fakeVerify, log: () => {} }));
+    await new Promise((r) => s.listen(0, '127.0.0.1', r));
+    try { return JSON.parse((await request('GET', '/app-config.json', {}, undefined, s)).body.toString()); } finally { await new Promise((r) => s.close(r)); }
+  };
+  assert.equal(loadConfig(env).bookingPause, null);
+  assert.equal('publicBookingClosedFrom' in await served({}), false, 'unset: the answer is today\'s, without the key');
+  for (const v of ['', 'OFF', 'false', '1', '2026-02-30', '2026-13-45', '2026-1-5', '0000-01-01', 'tomorrow']) assert.equal('publicBookingClosedFrom' in await served({ PUBLIC_BOOKING_CLOSED_FROM: v }), false, JSON.stringify(v));
+  assert.equal((await served({ PUBLIC_BOOKING_CLOSED_FROM: 'off' })).publicBookingClosedFrom, 'off');
+  assert.equal((await served({ PUBLIC_BOOKING_CLOSED_FROM: ' 2026-12-20 ' })).publicBookingClosedFrom, '2026-12-20');
+});
+
 await test('/app-config.json exposes only public settings (no secret key)', async () => {
   const r = await request('GET', '/app-config.json');
   const body = JSON.parse(r.body);
