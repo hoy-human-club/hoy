@@ -236,6 +236,12 @@ export { payHold } from './src/modules/transfers/launch/TransferPayPage';`, reso
     for (const v of [false, 'true', 1, null, 'yes']) assert.equal('onlinePayments' in O.parseAppConfig({ ...cfg, onlinePayments: v }), false, String(v));
     assert.equal(O.parseAppConfig({ ...cfg, onlinePayments: true }).onlinePayments, true);
   });
+  await test('app config: publicBookingClosedFrom is read only as a real date or "off"; anything else leaves it out', () => {
+    assert.equal('publicBookingClosedFrom' in O.parseAppConfig(cfg), false);
+    for (const v of [true, 1, null, '', 'OFF', '2026-02-30', '2026-13-01', 'soon']) assert.equal('publicBookingClosedFrom' in O.parseAppConfig({ ...cfg, publicBookingClosedFrom: v }), false, String(v));
+    assert.equal(O.parseAppConfig({ ...cfg, publicBookingClosedFrom: 'off' }).publicBookingClosedFrom, 'off');
+    assert.equal(O.parseAppConfig({ ...cfg, publicBookingClosedFrom: '2026-12-20' }).publicBookingClosedFrom, '2026-12-20');
+  });
   await test('the switch is off by default (no config, failed read), and on only when the server says so', async () => {
     assert.equal(await O.onlinePaymentsEnabled(), false, 'no document, no config: off');
     globalThis.document = { baseURI: 'http://hoy.test/' };

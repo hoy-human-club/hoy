@@ -15,6 +15,7 @@
  */
 
 import { reloadIfTestGate } from '../../auth/testGateReload';
+import { applyBookingPause } from '../publicBookingCutoff';
 import { VIEW_AS_REFUSAL, viewAsActive, viewAsAllows } from '../../auth/viewAs';
 
 export interface CompanyOSConfig { tenant: string; apiBase: string; /** The rest of /app-config.json (e.g. `launch`). */ extra?: Record<string, unknown> }
@@ -143,6 +144,8 @@ export class Transport {
           if (!r.ok) throw new CompanyOSError('service_unavailable', { status: r.status });
           const v = (await r.json()) as Partial<CompanyOSConfig>;
           if (typeof v.tenant !== 'string' || typeof v.apiBase !== 'string') throw new CompanyOSError('service_unavailable', { status: r.status });
+          // The data calls wait for this config, so the website's booking pause is applied before any session row is evaluated.
+          applyBookingPause((v as Record<string, unknown>).publicBookingClosedFrom);
           return { tenant: v.tenant, apiBase: v.apiBase.replace(/\/+$/, ''), extra: v as Record<string, unknown> };
         })
         .catch((e) => { this.configPromise = null; throw e instanceof CompanyOSError ? e : new CompanyOSError('network_error', { ambiguous: false }); });

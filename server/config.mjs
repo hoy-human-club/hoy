@@ -14,6 +14,7 @@ import { gateSettings } from './testGate.mjs';
  * @property {string|undefined} clerkJwtKey
  * @property {string|undefined} clerkPublishableKey
  * @property {string|null} metaPixelId
+ * @property {string|null} bookingPause   PUBLIC_BOOKING_CLOSED_FROM when it is a real date or "off"; null = the website's built-in pause
  * @property {boolean} onlinePayments   ONLINE_PAYMENTS_ENABLED is exactly "true": the website offers "Pagar en línea"
  * @property {string[]} authorizedParties origins a session token may have been issued to (its `azp`)
  * @property {number} proxyBodyLimit
@@ -68,6 +69,12 @@ export function loadConfig(env = process.env) {
   // Online payments (Wompi through Company OS): offered to customers only when this is exactly the string "true". Unset, empty
   // or anything else = dormant: the browser never offers it and never calls the booking or checkout routes for it.
   const onlinePayments = env.ONLINE_PAYMENTS_ENABLED === 'true';
+
+  // The online-booking pause the website shows (Company OS stays authoritative): a real YYYY-MM-DD, or "off". Unset or anything
+  // else = the website's built-in pause, so a mistyped value never opens booking by accident.
+  const rawPause = (env.PUBLIC_BOOKING_CLOSED_FROM ?? '').trim();
+  const pauseDate = /^\d{4}-\d{2}-\d{2}$/.test(rawPause) && !rawPause.startsWith('0000') ? new Date(`${rawPause}T00:00:00.000Z`) : null;
+  const bookingPause = rawPause === 'off' || (pauseDate && Number.isFinite(pauseDate.getTime()) && pauseDate.toISOString().slice(0, 10) === rawPause) ? rawPause : null;
 
   // The website's signed-out reads (lane F): a Company OS read service identity, created by the operator per environment.
   const companyOsReadToken = (env.COMPANY_OS_READ_TOKEN ?? '').trim() || null;
@@ -129,6 +136,7 @@ export function loadConfig(env = process.env) {
     clerkPublishableKey,
     metaPixelId,
     onlinePayments,
+    bookingPause,
     authorizedParties,
     proxyBodyLimit: int(env.PROXY_BODY_LIMIT_BYTES, 10 * 1024 * 1024),
     webhookBodyLimit: int(env.WEBHOOK_BODY_LIMIT_BYTES, 1024 * 1024),
