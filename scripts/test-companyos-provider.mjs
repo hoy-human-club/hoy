@@ -25,6 +25,7 @@ try {
         export * from './src/data/companyos/refusals.ts';
         export * from './src/data/companyos/mapping.ts';
         export * from './src/data/companyos/query.ts';
+        export { publicBookingClosed, applyBookingPause } from './src/data/publicBookingCutoff.ts';
         export * from './src/data/companyos/dates.ts';
         export * from './src/auth/testGateReload.ts';
         export { cosJson } from './src/auth/cosRequest.ts';
@@ -179,6 +180,19 @@ try {
   const queriesOf = (api, entity) => apiCalls(api, '/query').filter((c) => c.body.entity === entity);
 
   // ------------------------------------------------------------------ mapping
+  await test('transport: the website\'s booking pause is applied from the config the data calls wait for (before any session row is read)', async () => {
+    const day = '2026-12-20T10:00:00-05:00';
+    const cfg = (extra) => async () => ({ ok: true, status: 200, json: async () => ({ tenant: 'hoy', apiBase: '/api/cos', ...extra }) });
+    m.applyBookingPause(undefined);
+    assert.equal(m.publicBookingClosed(day), true, 'built-in pause before any config');
+    await new m.Transport({ fetch: cfg({ publicBookingClosedFrom: 'off' }) }).config();
+    assert.equal(m.publicBookingClosed(day), false, 'off: open once the config is read');
+    await new m.Transport({ fetch: cfg({}) }).config();
+    assert.equal(m.publicBookingClosed(day), true, 'a config without the key returns to the built-in pause');
+    await new m.Transport({ fetch: cfg({ publicBookingClosedFrom: 'soon' }) }).config();
+    assert.equal(m.publicBookingClosed(day), true, 'junk keeps the built-in pause');
+    m.applyBookingPause(undefined);
+  });
   await test('mapping: occurrence → class_sessions (ISO instants, modality slug, server count)', () => {
     const row = fromRecord(adapters.class_sessions, { id: 'o1', createdAt: '2026-10-28T10:00:00Z', updatedAt: '2026-10-28T10:00:00Z', data: { title: 'Pulso', modality: 'pulso', schedule: 's1', coach: 'c1', resource: 'r1', starts_at: '2026-11-01T12:00:00.000Z', ends_at: '2026-11-01T12:50:00Z', capacity: 16, booked_count: 3, status: 'scheduled', spots_enabled: true } });
     assert.equal(row.modality_id, 'mod_pulso'); assert.equal(row.template_id, 's1'); assert.equal(row.teacher_id, 'c1'); assert.equal(row.room_id, 'r1');

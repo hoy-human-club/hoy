@@ -28,4 +28,8 @@ for (const junk of [undefined, null, '', 'OFF', '2026-02-30', '2026-13-01', '1',
   applyBookingPause(junk);
   assert.equal(publicBookingClosed('2026-12-08T10:00:00-05:00'), true, 'invalid or absent falls back to the built-in pause: ' + JSON.stringify(junk));
 }
-console.log('21 public booking cutoff checks passed');
+applyBookingPause('2027-12-07');
+assert.equal(publicBookingClosed('2026-12-08T10:00:00-05:00'), false, 'a real date is honoured as typed (a year typo opens booking): documented in server/README.md');
+applyBookingPause(undefined);
+assert.equal(publicBookingClosed('2026-12-08T10:00:00-05:00'), true, 'absent returns to the built-in pause');
+console.log('23 public booking cutoff checks passed');
