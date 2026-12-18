@@ -190,6 +190,8 @@ jobs:
           node scripts/test-hoy-12nov-r2.mjs
           node scripts/test-public-booking-cutoff.mjs
           node scripts/test-any-start-time.mjs
+          node scripts/test-online-payments.mjs
+          node scripts/test-measurement-attribution.mjs
           node scripts/test-release-wiring.mjs
           node scripts/test-ci-areas.mjs
           node scripts/test-release-check-reuse.mjs

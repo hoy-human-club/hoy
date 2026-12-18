@@ -6,7 +6,7 @@ import { ROLE_HOME } from './roles';
 import { cosJson } from './cosRequest';
 import { isTestGate } from './testGateReload';
 import { refusalCopy } from '../data/companyos/refusals';
-import { classifySignup, consentReadFrom, validationNamesField, enrolmentBody, enrolmentNameError, parseSignupConfig, signupHeld, signupNoticeKey, SIGNUP_FORM_LIMITS, usableLoginName, type SignupConfig } from './companyOsIdentity';
+import { classifySignup, consentReadFrom, validationNamesField, enrolmentBody, enrolmentNameError, parseSignupConfig, postSignupWithFallback, signupHeld, signupNoticeKey, SIGNUP_FORM_LIMITS, usableLoginName, type SignupConfig } from './companyOsIdentity';
 import { CONSENT_READ_TIMEOUT_MS, deferConsent, hasDeferred, passAfterRead, settleConsent, withTimeout } from './signupStatus';
 
 /** Lane review (r2hoy2): the consent step's own calls give up after this; fetch has no timeout of its own. */
@@ -76,7 +76,7 @@ export default function CustomerEnrolment({ consent }: { consent?: SignupConfig 
     busy.current = true;
     setStep('sending');
     try {
-      const post = cosJson('/signup', { method: 'POST', body: enrolmentBody(cfg, name, withConsent) });
+      const post = postSignupWithFallback((body) => cosJson('/signup', { method: 'POST', body }), enrolmentBody(cfg, name, withConsent));
       const answer = consentOnly ? await withTimeout(post, CONSENT_POST_TIMEOUT_MS) : await post;
       if (answer === 'timeout') throw new Error('signup_timeout');
       const { status, body } = answer;

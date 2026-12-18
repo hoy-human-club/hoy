@@ -6,6 +6,11 @@ import { storedChoice } from './choice';
  * It exists only for a visitor who pressed Allow, and only when Meta's own cookies are present, so the server can match
  * the event. It carries no email, phone, name or record id. Read at the moment of the action, never earlier or cached.
  * It never throws: any failure means no block, and the sign-up or payment goes on without it.
+ *
+ * Known limits: the question is shown only on the public website pages, so a person who goes straight to sign-up or the
+ * app is not asked and sends nothing. A signed-in visitor who presses Allow has no Meta cookie unless one is left from an
+ * earlier signed-out visit, so sends nothing (Purchase will be under-reported). The address's ad parameters are normally
+ * gone by sign-up and payment (leaving the website replaces the address), so the click survives only in `_fbc`.
  */
 export interface Measurement { consent: 'granted'; fbp?: string; fbc?: string; userAgent: string; pageUrl: string }
 

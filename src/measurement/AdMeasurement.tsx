@@ -6,7 +6,7 @@ import { PRODUCTION_BUILD } from '../config/launch';
 import { useSession } from '../auth/sessionContext';
 import { Button } from '../components/atom/Button/Button';
 import { addressClean, isClassRoute, referrerClean, routeEligible, signedIn } from './pixelPolicy';
-import { CHOICE_KEY, saveChoice, storedChoice, type Choice } from './choice';
+import { CHOICE_KEY, forgetMemoryChoice, saveChoice, storedChoice, type Choice } from './choice';
 import { appWasOpened, clearPixelCookies, pixelLoaded, trackPage } from './pixel';
 import './measurement.css';
 
@@ -58,7 +58,7 @@ export function AdMeasurement() {
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
-    const changed = (e: StorageEvent) => { if (e.key === KEY || e.key === null) setChoice(stored()); };
+    const changed = (e: StorageEvent) => { if (e.key === KEY || e.key === null) { forgetMemoryChoice(); setChoice(stored()); } };
     window.addEventListener('storage', changed);
     return () => window.removeEventListener('storage', changed);
   }, []);

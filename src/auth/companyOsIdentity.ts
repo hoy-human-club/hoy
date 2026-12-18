@@ -352,3 +352,15 @@ export function clerkErrorKind(err: unknown): AuthErrorKind {
 }
 
 export const isEmail = (s: string) => s.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.trim());
+
+/**
+ * Posts a sign-up body. When the API refuses it with 400 and the body carried `measurement` (the sign-up flag was
+ * remembered while the API was rolled back to a version that rejects the key), posts exactly once more without it and
+ * returns that answer. No other status retries.
+ */
+export async function postSignupWithFallback<R extends { status: number }>(send: (body: Record<string, unknown>) => Promise<R>, body: Record<string, unknown>): Promise<R> {
+  const first = await send(body);
+  if (first.status !== 400 || !('measurement' in body)) return first;
+  const { measurement: _dropped, ...rest } = body;
+  return send(rest);
+}

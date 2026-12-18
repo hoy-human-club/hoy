@@ -10,7 +10,7 @@ import { isTestGate } from '../../auth/testGateReload';
 import { refusalCopy } from '../../data/companyos/refusals';
 import { sendEmailCode, signInWithGoogle, verifyEmailCode, type ClerkLike, type CodeMode } from '../../auth/clerkFlows';
 import {
-  asksEmergencyContact, classifySignup, clerkErrorKind, isEmail, parseSignupConfig, signupBody, signupFormErrors, signupHeld, signupNoticeKey,
+  asksEmergencyContact, classifySignup, clerkErrorKind, isEmail, parseSignupConfig, postSignupWithFallback, signupBody, signupFormErrors, signupHeld, signupNoticeKey,
   SIGNUP_FORM_LIMITS, type AuthErrorKind, type SignupConfig, type SignupForm,
 } from '../../auth/companyOsIdentity';
 import { safeAuthBack } from '../../auth/visitorSignIn';
@@ -190,7 +190,7 @@ export function RegisterForm({ initialName = '', cta }: { initialName?: string; 
     if (Object.keys(found).length) return;
     setBusy(true);
     try {
-      const { status, body } = await cosJson('/signup', { method: 'POST', body: signupBody(form, config) });
+      const { status, body } = await postSignupWithFallback((body) => cosJson('/signup', { method: 'POST', body }), signupBody(form, config));
       const result = classifySignup(status, body);
       if (!alive.current) return;
       // The test site's gate, not the session: the form stays, with what was typed.
