@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { loadAppConfig } from '../../../auth/appConfig';
 import { CosError, errorCode, type CosPort } from '../../transfers/launch/cos';
 import { BOOKING_REFUSALS, refusalCode } from './refusals';
+import { withMeasurement } from '../../../measurement/attribution';
 import { isAffiliateOnly, rowOnDay, type ProductRow } from '../../products/launch/productMaster';
 
 /**
@@ -60,7 +61,8 @@ export async function productRecord(cos: CosPort, key: string, today: string): P
 export async function startCheckout(cos: CosPort, input: { product: string; bookingId?: string | null }): Promise<Checkout> {
   const body: Record<string, unknown> = { product: input.product };
   if (input.bookingId) { body.for_entity = 'booking'; body.for_id = input.bookingId; }
-  const answer = await cos.request<Partial<Checkout>>('POST', CHECKOUTS, body);
+  // Only for a visitor who pressed Allow, read now (an older API ignores the key). Never a reason to fail the payment.
+  const answer = await cos.request<Partial<Checkout>>('POST', CHECKOUTS, withMeasurement(body, 'checkout'));
   const url = safeCheckoutUrl(answer?.url);
   const reference = cleanReference(answer?.reference);
   if (!url || !reference) throw new CosError('checkout_unavailable', 502);

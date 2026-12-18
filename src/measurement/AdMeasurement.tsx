@@ -6,22 +6,15 @@ import { PRODUCTION_BUILD } from '../config/launch';
 import { useSession } from '../auth/sessionContext';
 import { Button } from '../components/atom/Button/Button';
 import { addressClean, isClassRoute, referrerClean, routeEligible, signedIn } from './pixelPolicy';
+import { CHOICE_KEY, saveChoice, storedChoice, type Choice } from './choice';
 import { appWasOpened, clearPixelCookies, pixelLoaded, trackPage } from './pixel';
 import './measurement.css';
 
-type Choice = 'yes' | 'no' | null;
-const KEY = 'hoy.measurement.ads.v1';
+const KEY = CHOICE_KEY;
+const stored = storedChoice;
 
 // Each website page mounts its own SiteShell, so what is known lives here, not only in the component.
-let chosen: Choice = null;
 let knownId: string | null = null;
-
-function stored(): Choice {
-  try {
-    const value = localStorage.getItem(KEY);
-    return value === 'yes' || value === 'no' ? value : null;
-  } catch { return chosen; }
-}
 
 /** The environment's Pixel id from `/app-config.json`; none means the whole feature is off. */
 function usePixelId(): string | null {
@@ -88,8 +81,7 @@ export function AdMeasurement() {
   if (!id) return null;
 
   const choose = (next: 'yes' | 'no') => {
-    chosen = next;
-    try { localStorage.setItem(KEY, next); } catch { /* the choice lasts until this document goes */ }
+    saveChoice(next);
     if (next === 'no') clearPixelCookies();
     setChoice(next);
     setAsking(false);

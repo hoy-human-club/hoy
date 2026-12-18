@@ -1,0 +1,21 @@
+---
+date: 2026-12-18
+version: pending
+intent: Give Company OS what it needs to send CompleteRegistration, InitiateCheckout and Purchase to Meta from the server (website half).
+---
+
+Decision (Anuraag, 17 and 18 Dec): the events are sent by the Company OS backend (ADR 0047). The website only adds an optional `measurement` block `{ consent: "granted", fbp?, fbc?, userAgent, pageUrl }` to the sign-up request and to the online-checkout request, and only for a visitor whose stored choice (`hoy.measurement.ads.v2`) is Allow and who has a `_fbp` or `_fbc` cookie. The choice is read at the moment of the action. The cookies are passed as they are. `pageUrl` is this site's origin, a fixed path (`/registro` for sign-up, `/pago` for checkout, never a record id) and only the ad parameters of the address.
+
+Sign-up: the block is added only when `GET /signup` answers `measurement: true` (an older Company OS refuses an unknown sign-up key with a 400). Both places that post the sign-up read the flag from the config they already hold (the sign-up form and the enrolment step). No flag known means no block. The checkout request carries it whenever present (an older API ignores it). Any failure while building the block gives no block; sign-up and payment go on.
+
+New consent question, asked of everyone again (Anuraag, 18 Dec): the old question only covered measuring visits to public pages, and the server events also send the sign-up or payment, the product or class and the amount (never name, email or phone). So the question text changed and the storage key went from `hoy.measurement.ads.v1` to `v2` (the key's version goes up whenever what the question covers changes). An answer under v1, Allow or Decline, never counts as a choice; every visitor sees the question again, including those who declined. Saving a new choice removes the v1 entry. Until a visitor answers, the browser Pixel stays off and no `measurement` block is sent.
+
+Unchanged: the browser Pixel's rules (never on app pages or for a signed-in visitor; it still only loads after Allow), ViewContent, the proxy (forwards the body untouched), sign-out clean-up (the choice key does not start with `hoyos.`, so it stays, as before).
+
+Shared: the stored choice and its in-memory fallback moved from `AdMeasurement.tsx` to `src/measurement/choice.ts`, so the question and the events read one definition.
+
+Alternative rejected: reading the choice once at page load (it could be stale by the time the visitor signs up or pays), and copying the key into the new file.
+
+Files: src/measurement/{choice,attribution}.ts, src/modules/website/strings.ts, src/measurement/AdMeasurement.tsx, src/auth/companyOsIdentity.ts, src/modules/customer/booking/onlinePayment.ts, scripts/test-measurement-attribution.mjs, scripts/ci/areas.json, package.json.
+
+Not covered: the privacy notice's advertising paragraph (owner's side; see the change request).

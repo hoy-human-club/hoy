@@ -1,4 +1,5 @@
 import type { Role } from './roles';
+import { withMeasurement } from '../measurement/attribution';
 
 /**
  * Production identity rules (H-2, CU-01…CU-04, PL-04), kept pure so they are tested without a browser or Clerk.
@@ -129,6 +130,11 @@ export interface SignupConfig {
    * Absent when an older Company OS doesn't send it, or it isn't a boolean.
    */
   registered?: boolean;
+  /**
+   * Ad conversion events (ADR 0047): `GET /signup` says `measurement: true` when the API accepts the optional `measurement`
+   * block. An older API refuses an unknown sign-up key with a 400, so the block goes out only when this is true.
+   */
+  measurement?: boolean;
 }
 
 const parseConsents = (x: unknown): SignupConsent[] => Array.isArray(x) ? x.flatMap((c) => {
@@ -145,7 +151,7 @@ export function parseSignupConfig(raw: unknown): SignupConfig | null {
   const personFields = list(v.personFields);
   // CU-01 needs name and WhatsApp on the person: a tenant that does not accept them cannot sign people up here.
   if (!personFields.includes('name') || !personFields.includes('phone')) return { enabled: false, consents: [], personFields: [], facetFields: [] };
-  return { enabled: true, consents, personFields, facetFields: list(v.facetFields), ...(typeof v.registered === 'boolean' ? { registered: v.registered } : {}) };
+  return { enabled: true, consents, personFields, facetFields: list(v.facetFields), ...(typeof v.registered === 'boolean' ? { registered: v.registered } : {}), ...(v.measurement === true ? { measurement: true } : {}) };
 }
 
 /**
@@ -172,7 +178,7 @@ export function consentReadFrom(status: number, body: unknown): ConsentRead {
   if (v.registered === true) return { step: 'pass', reason: 'registered' };
   if (v.registered !== false) return { step: 'pass', reason: 'unknown' };
   const list = (x: unknown) => Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string') : [];
-  return { step: 'ask', config: { enabled: true, consents: parseConsents(v.consents), personFields: list(v.personFields), facetFields: list(v.facetFields), registered: false } };
+  return { step: 'ask', config: { enabled: true, consents: parseConsents(v.consents), personFields: list(v.personFields), facetFields: list(v.facetFields), registered: false, ...(v.measurement === true ? { measurement: true } : {}) } };
 }
 
 /** What the customer types. Email is not here: Company OS takes the verified email from the Clerk session. */
@@ -213,7 +219,7 @@ export function signupBody(form: SignupForm, config: SignupConfig) {
   const facet: Record<string, string> = {};
   const on = emergencyContactOn(config);
   if (on) { const into = on === 'person' ? person : facet; into.emergency_contact_name = form.ecName.trim(); into.emergency_contact_phone = phone(form.ecPhone); }
-  return { person, facet, consents: form.accepted ? config.consents.map((c) => ({ document: c.document, version: c.version })) : [] };
+  return withMeasurement({ person, facet, consents: form.accepted ? config.consents.map((c) => ({ document: c.document, version: c.version })) : [] }, 'signup', config.measurement === true);
 }
 
 export type SignupResult =
@@ -323,7 +329,7 @@ export function enrolmentBody(config: SignupConfig, name: string, accepted: bool
   const person: Record<string, string> = {};
   const clean = name.trim();
   if (config.personFields.includes('name') && clean.length >= 2 && !clean.includes('@')) person.name = clean.slice(0, SIGNUP_FORM_LIMITS.name);
-  return { person, facet: {}, consents: accepted ? config.consents.map((c) => ({ document: c.document, version: c.version })) : [] };
+  return withMeasurement({ person, facet: {}, consents: accepted ? config.consents.map((c) => ({ document: c.document, version: c.version })) : [] }, 'signup', config.measurement === true);
 }
 
 // ---------------------------------------------------------------------------------------------

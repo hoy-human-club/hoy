@@ -54,6 +54,7 @@
     "test:jas-1nov-admin:ui": "node scripts/test-jas-1nov-admin-ui.mjs",
     "test:test-gate": "node scripts/test-test-gate.mjs",
     "test:online-payments": "node scripts/test-online-payments.mjs",
+    "test:measurement": "node scripts/test-measurement-attribution.mjs",
     "test:test-gate:ui": "node scripts/test-test-gate-ui.mjs",
     "test:seo": "node --experimental-strip-types scripts/test-seo.mjs",
     "test:group-pass": "node scripts/test-group-pass.mjs"
