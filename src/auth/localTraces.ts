@@ -35,7 +35,7 @@ export function clearLocalTraces({ keepConsentDeferral = false, stores }: { keep
  * in-memory one and Meta's cookies (a stored No stays). Must never block or delay sign-out: every step is guarded.
  * If the Pixel script is already in this document it is told to stop (it could set the cookies again).
  */
-function clearAdAllow(): void {
+export function clearAdAllow(): void {
   try { clearAllowOnSignOut(); } catch { /* storage blocked */ }
   try { if (pixelLoaded()) window.fbq?.('consent', 'revoke'); } catch { /* nothing to revoke */ }
   try { clearPixelCookies(); } catch { /* cookies blocked */ }

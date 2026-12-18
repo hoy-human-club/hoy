@@ -10,7 +10,7 @@ import { reloadIfTestGate } from './testGateReload';
 import { isViewAsFailure, isViewableRole, loadViewAsSample, publishViewAs, readStoredViewAs, storeViewAs, type ViewAsSample, type ViewAsSampleFailure } from './viewAs';
 import { failureCopy } from '../data/companyos/refusals';
 import { cosJson } from './cosRequest';
-import { clearLocalTraces } from './localTraces';
+import { clearAdAllow, clearLocalTraces } from './localTraces';
 import { useI18n } from '../i18n/I18nProvider';
 import { ViewAsBanner } from '../components/molecule/ViewAsBanner/ViewAsBanner';
 import { appBase } from '../config/appBase';
@@ -137,7 +137,8 @@ function ClerkSession({ config, children }: { config: AppConfig; children: React
 
   // CU-04: a session that ends without our sign-out (expiry, or sign-out in another tab) leaves no traces either.
   const wasSignedIn = useRef(false);
-  useEffect(() => {
+  // A layout effect: it runs before the website's effects (AdMeasurement), so the Pixel does not load on a cleared Allow.
+  useLayoutEffect(() => {
     if (!isLoaded) return;
     if (wasSignedIn.current && !isSignedIn) clearLocalTraces();
     wasSignedIn.current = !!isSignedIn;
@@ -228,6 +229,8 @@ function ClerkSession({ config, children }: { config: AppConfig; children: React
     signingOut.current = true;
     storeViewAs(null);
     setViewAsState(null);
+    // Before the wait: a slow sign-out, a stuck reload or a closed tab must not leave the Allow and Meta's cookies.
+    clearAdAllow();
     try { await clerk.signOut(); } finally { clearLocalTraces(); signingOut.current = false; }
   }, [clerk]);
 

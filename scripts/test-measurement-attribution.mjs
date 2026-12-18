@@ -18,7 +18,8 @@ try {
     stdin: { contents: `export * from './src/measurement/attribution';
 export * from './src/measurement/choice';
 export * from './src/auth/companyOsIdentity';
-export { clearLocalTraces } from './src/auth/localTraces';
+export { clearLocalTraces, clearAdAllow } from './src/auth/localTraces';
+export { trackPage, pixelLoaded } from './src/measurement/pixel';
 export { startCheckout } from './src/modules/customer/booking/onlinePayment';`, resolveDir: process.cwd() },
     bundle: true, platform: 'node', format: 'esm', outfile: file, logLevel: 'silent', jsx: 'automatic',
     loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.jpg': 'dataurl' },
@@ -155,6 +156,55 @@ export { startCheckout } from './src/modules/customer/booking/onlinePayment';`, 
     M.saveChoice('no');
     localStorage.setItem(M.CHOICE_KEY, 'yes');
     assert.equal(M.storedChoice(), 'yes');
+  });
+
+  // --- audit fixes: wiring the unit tests cannot reach (no browser here), checked in the source, and the Pixel revoke
+  const { readFile } = await import('node:fs/promises');
+  await test('real sign-out revokes Meta consent only when the Pixel is loaded (before it loads: no call)', async () => {
+    const calls = [];
+    set({ choice: 'yes', cookie: `_fbp=${FBP}` });
+    cookieLog();
+    globalThis.window.fbq = (...a) => calls.push(a.join(','));
+    assert.equal(M.pixelLoaded(), false);
+    M.clearLocalTraces();
+    assert.deepEqual(calls, [], 'not loaded');
+    // load the Pixel in this fake document, then replace its fbq with a spy
+    set({ choice: 'yes', cookie: `_fbp=${FBP}` });
+    globalThis.document.createElement = () => ({}); globalThis.document.head = { append() {} };
+    globalThis.window.location.href = 'https://hoy.example/';
+    M.trackPage('1234567890123', '/', false, () => true);
+    assert.equal(M.pixelLoaded(), true);
+    globalThis.window.fbq = (...a) => calls.push(a.join(','));
+    cookieLog();
+    M.clearLocalTraces();
+    assert.deepEqual(calls, ['consent,revoke']);
+  });
+  await test('the storage listener drops the in-memory choice (forgetMemoryChoice)', async () => {
+    const src = await readFile('src/measurement/AdMeasurement.tsx', 'utf8');
+    assert.match(src, /addEventListener\('storage'[\s\S]{0,400}forgetMemoryChoice\(\)|changed = [\s\S]{0,200}forgetMemoryChoice\(\)/);
+  });
+  await test('the Pixel effect re-reads the stored choice first and only sets state to it (no loop)', async () => {
+    const src = await readFile('src/measurement/AdMeasurement.tsx', 'utf8');
+    assert.match(src, /useEffect\(\(\) => \{(?:\s*\/\/[^\n]*)*\s*const current = stored\(\);\s*if \(current !== choice\) \{ setChoice\(current\); return; \}\s*if \(!id\) return;/);
+  });
+  await test('a session that ends clears the Allow in a layout effect, before the website effects run', async () => {
+    const src = await readFile('src/auth/ProductionSession.tsx', 'utf8');
+    assert.match(src, /useLayoutEffect\(\(\) => \{\s*if \(!isLoaded\) return;\s*if \(wasSignedIn\.current && !isSignedIn\) clearLocalTraces\(\);/);
+  });
+  await test('our sign-out clears the Allow and the cookies before waiting for Clerk', async () => {
+    const src = await readFile('src/auth/ProductionSession.tsx', 'utf8');
+    const at = src.indexOf('await clerk.signOut()');
+    const before = src.slice(0, at);
+    assert.ok(at > 0 && before.lastIndexOf('clearAdAllow()') > before.lastIndexOf('const signOut = useCallback'), 'clearAdAllow() before the await');
+    assert.match(src, /clearAdAllow[^;]*from '\.\/localTraces'/);
+    assert.match(src.slice(at), /^await clerk\.signOut\(\); \} finally \{ clearLocalTraces\(\)/);
+  });
+  await test('clearAdAllow is exported, and never throws with everything blocked', () => {
+    assert.equal(typeof M.clearAdAllow, 'function');
+    set({ choice: 'yes' });
+    globalThis.localStorage = { getItem() { throw new Error('b'); }, removeItem() { throw new Error('b'); } };
+    Object.defineProperty(globalThis.document, 'cookie', { set() { throw new Error('b'); }, get() { throw new Error('b'); }, configurable: true });
+    assert.doesNotThrow(() => M.clearAdAllow());
   });
 
   await test('Allow with neither _fbp nor _fbc: no block', () => {

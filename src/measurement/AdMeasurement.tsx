@@ -64,6 +64,10 @@ export function AdMeasurement() {
   }, []);
 
   useEffect(() => {
+    // The choice may have been cleared (a sign-out) after this render: follow storage first. Setting the state to what
+    // storage says ends here, since the next run finds them equal (storage blocked: the in-memory answer is what it says).
+    const current = stored();
+    if (current !== choice) { setChoice(current); return; }
     if (!id) return;
     // Both Clerk's own state and its cookies: either one saying "signed in" is enough to stay off.
     const open = () => !signedIn(document.cookie);
