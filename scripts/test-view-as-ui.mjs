@@ -151,8 +151,11 @@ async function open(path = '/auth/sign-in', { liveFrames = false } = {}) {
   await ctx.route(`https://${HOST}/npm/@clerk/clerk-js@*/dist/clerk.browser.js`, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_CLERK }));
   await ctx.addInitScript(({ accounts, pk }) => {
     window.__fakeClerkConfig = { accounts, publishableKey: pk };
-    // A frame without storage (lane Y6: the gated PDF's blob: viewer) has nothing to set up.
-    if (window.sessionStorage && !sessionStorage.getItem('qa-init')) { sessionStorage.setItem('qa-init', '1'); localStorage.setItem('hoyos.lang', 'es'); }
+    // A frame without storage (lane Y6: the gated PDF's blob: viewer; the website's map, blocked here, whose error page
+    // throws on the read itself) has nothing to set up.
+    let storage = null;
+    try { storage = window.sessionStorage; } catch { /* no storage in this document */ }
+    if (storage && !sessionStorage.getItem('qa-init')) { sessionStorage.setItem('qa-init', '1'); localStorage.setItem('hoyos.lang', 'es'); }
   }, { accounts: ACCOUNTS, pk: PK });
   const page = await ctx.newPage();
   await page.clock.install({ time: new Date(`${TODAY}T15:00:00Z`) });
