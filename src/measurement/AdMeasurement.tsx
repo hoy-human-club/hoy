@@ -6,22 +6,15 @@ import { PRODUCTION_BUILD } from '../config/launch';
 import { useSession } from '../auth/sessionContext';
 import { Button } from '../components/atom/Button/Button';
 import { addressClean, isClassRoute, referrerClean, routeEligible, signedIn } from './pixelPolicy';
+import { CHOICE_KEY, forgetMemoryChoice, saveChoice, storedChoice, type Choice } from './choice';
 import { appWasOpened, clearPixelCookies, pixelLoaded, trackPage } from './pixel';
 import './measurement.css';
 
-type Choice = 'yes' | 'no' | null;
-const KEY = 'hoy.measurement.ads.v1';
+const KEY = CHOICE_KEY;
+const stored = storedChoice;
 
 // Each website page mounts its own SiteShell, so what is known lives here, not only in the component.
-let chosen: Choice = null;
 let knownId: string | null = null;
-
-function stored(): Choice {
-  try {
-    const value = localStorage.getItem(KEY);
-    return value === 'yes' || value === 'no' ? value : null;
-  } catch { return chosen; }
-}
 
 /** The environment's Pixel id from `/app-config.json`; none means the whole feature is off. */
 function usePixelId(): string | null {
@@ -65,12 +58,16 @@ export function AdMeasurement() {
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
-    const changed = (e: StorageEvent) => { if (e.key === KEY || e.key === null) setChoice(stored()); };
+    const changed = (e: StorageEvent) => { if (e.key === KEY || e.key === null) { forgetMemoryChoice(); setChoice(stored()); } };
     window.addEventListener('storage', changed);
     return () => window.removeEventListener('storage', changed);
   }, []);
 
   useEffect(() => {
+    // The choice may have been cleared (a sign-out) after this render: follow storage first. Setting the state to what
+    // storage says ends here, since the next run finds them equal (storage blocked: the in-memory answer is what it says).
+    const current = stored();
+    if (current !== choice) { setChoice(current); return; }
     if (!id) return;
     // Both Clerk's own state and its cookies: either one saying "signed in" is enough to stay off.
     const open = () => !signedIn(document.cookie);
@@ -88,8 +85,7 @@ export function AdMeasurement() {
   if (!id) return null;
 
   const choose = (next: 'yes' | 'no') => {
-    chosen = next;
-    try { localStorage.setItem(KEY, next); } catch { /* the choice lasts until this document goes */ }
+    saveChoice(next);
     if (next === 'no') clearPixelCookies();
     setChoice(next);
     setAsking(false);

@@ -244,6 +244,12 @@ jobs:
       - name: Classes start at any minute (Hoy 12 Nov, owner)
         if: steps.plan.outputs.mode != 'none'
         run: node scripts/test-any-start-time.mjs
+      - name: Online payment, website half
+        if: steps.plan.outputs.mode != 'none'
+        run: node scripts/test-online-payments.mjs
+      - name: Server conversion events, website half
+        if: steps.plan.outputs.mode != 'none'
+        run: node scripts/test-measurement-attribution.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.event_name == 'workflow_dispatch'
         with:

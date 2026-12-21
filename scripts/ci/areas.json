@@ -41,7 +41,7 @@
     "supabase/**",
     "README.md",
     "ROADMAP.md",
-    "scripts/test-{auth-identity,jas-1nov-customer,view-as,hub-production,pay-page-frame,launch-routes,launch-config,pack-reads,golive-h3,payment-paid-at,companyos-studio-data,teacher-codes,h1-connected-flows,companyos-provider,jas-1nov-admin,staff-walkin-window,void-payment,admin-activity,golive-images,class-images,hoy-server,online-payments,real-signup,move-private-settings,test-gate,seo,hoy-12nov-book,hoy-12nov-fix,hoy-12nov-r1,hoy-12nov-r2,any-start-time}.mjs",
+    "scripts/test-{auth-identity,jas-1nov-customer,view-as,hub-production,pay-page-frame,launch-routes,launch-config,pack-reads,golive-h3,payment-paid-at,companyos-studio-data,teacher-codes,h1-connected-flows,companyos-provider,jas-1nov-admin,staff-walkin-window,void-payment,admin-activity,golive-images,class-images,hoy-server,online-payments,measurement-attribution,real-signup,move-private-settings,test-gate,seo,hoy-12nov-book,hoy-12nov-fix,hoy-12nov-r1,hoy-12nov-r2,any-start-time}.mjs",
     "src/**/*.d.ts",
     "scripts/*-harness.{tsx,html}",
     "scripts/move-private-settings.ts",
